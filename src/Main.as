@@ -32,17 +32,6 @@ void Main() {
     }
 }
 
-void RenderMenu() {
-    if (UI::MenuItem(
-        title + (versionSafe ? "" : "\\$AAA (disabled" + (checkingApi ? ", checking..." : "") + ")"),
-        "",
-        S_Enabled,
-        versionSafe
-    )) {
-        S_Enabled = !S_Enabled;
-    }
-}
-
 void OnKeyPress(bool down, VirtualKey key) {
     overrideKey = true
         and down
@@ -67,5 +56,16 @@ void OnSettingsChanged() {
 
     if (S_OverrideCheck) {
         versionSafe = true;
+    }
+}
+
+void RenderMenu() {
+    if (UI::MenuItem(
+        title + (versionSafe ? "" : "\\$AAA (disabled" + (checkingApi ? ", checking..." : "") + ")"),
+        "",
+        S_Enabled,
+        versionSafe
+    )) {
+        S_Enabled = !S_Enabled;
     }
 }
