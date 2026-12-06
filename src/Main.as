@@ -1,21 +1,33 @@
-bool         overrideKey = false;
-const string title       = "\\$FA0" + Icons::Kenney::Forward + "\\$G FreeCam Speed Limiter";
+const string  PLUGIN_COLOR = "\\$fa0";
+const string  PLUGIN_ICON  = Icons::Kenney::Forward;
+Meta::Plugin@ PLUGIN_META  = Meta::ExecutingPlugin();
+const string  PLUGIN_TITLE = PLUGIN_COLOR + PLUGIN_ICON + "\\$g " + PLUGIN_META.Name;
+
+bool g_overrideKey = false;
 
 void Main() {
-    versionSafe = GameVersionSafe();
-    S_OverrideCheck = false;
+    Safety::Check();
+
+    if (S_OverrideVersion.Length > 0) {
+        if (S_OverrideVersion == GetApp().SystemPlatform.ExeVersion) {
+            Safety::runAnyway = true;
+        } else {
+            S_OverrideVersion = "";
+        }
+    }
+
+    if (!Safety::ShouldRun()) {
+        Safety::NotifyUnsafe();
+    }
 
     while (true) {
         yield();
 
-        if (true
-            and S_Enabled
-            and versionSafe
-        ) {
+        if (S_Enabled) {
             CGameControlCameraFree@ Cam = GetFreeCamControls();
 
             if (false
-                or overrideKey
+                or g_overrideKey
                 or Cam is null
             ) {
                 continue;
@@ -33,7 +45,7 @@ void Main() {
 }
 
 void OnKeyPress(bool down, VirtualKey key) {
-    overrideKey = true
+    g_overrideKey = true
         and down
         and key == S_Key
     ;
@@ -53,18 +65,14 @@ void OnSettingsChanged() {
         S_MinLimit = S_MaxLimit;
         S_MaxLimit = min;
     }
-
-    if (S_OverrideCheck) {
-        versionSafe = true;
-    }
 }
 
 void RenderMenu() {
     if (UI::MenuItem(
-        title + (versionSafe ? "" : "\\$AAA (disabled" + (checkingApi ? ", checking..." : "") + ")"),
+        PLUGIN_TITLE + (Safety::ShouldRun() ? "" : "\\$aaa (disabled)"),
         "",
         S_Enabled,
-        versionSafe
+        Safety::ShouldRun()
     )) {
         S_Enabled = !S_Enabled;
     }

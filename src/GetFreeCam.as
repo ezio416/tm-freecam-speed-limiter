@@ -1,42 +1,31 @@
-// everything here courtesy of "FreeCam: Show CP" plugin - https://github.com/XertroV/tm-freecam-show-cp
+// taken from Current Effects
+// valid for game version 2026-02-02_17_51, 2026-07-22_18_27
 
-// pre 2023-11-21: 0x68
-// 2023-11-21: 0x80
-const uint ActiveCamControlOffset = 0x80;
-
-uint16 GetMemberOffset(const string &in className, const string &in memberName) {
-    const Reflection::MwClassInfo@ type = Reflection::GetType(className);
-
-    if (type is null) {
-        throw("Unable to find reflection info for " + className);
-    }
-
-    const Reflection::MwMemberInfo@ member = type.GetMember(memberName);
-
-    return member.Offset;
-}
+const uint16 O_APP_CAMERA_CONTROL    = Reflection::GetType("CTrackMania").GetMember("GameScene").Offset + 0x10;
+const uint16 O_CAMERA_CONTROL_ACTIVE = 0x80;
 
 CGameControlCameraFree@ GetFreeCamControls() {
-    CTrackMania@ App = cast<CTrackMania@>(GetApp());
+#if DEPENDENCY_CURRENTEFFECTS
+    if (true) {  // prevents unreachable code warning
+        return cast<CGameControlCameraFree>(CurrentEffects::GetControlCamera());
+    }
+#endif
 
-    if (false
-        or App is null
-        or App.GameScene is null
-        or App.CurrentPlayground is null
-    ) {
+    if (!Safety::ShouldRun()) {
         return null;
     }
 
-    // get the game camera struct
-    // orig 0x2b8; GameScene at 0x2a8
-    CMwNod@ gameCamCtrl = Dev::GetOffsetNod(App, GetMemberOffset("CGameManiaPlanet", "GameScene") + 0x10);
-    if (gameCamCtrl is null) {
+    auto App = cast<CTrackMania>(GetApp());
+
+    auto CameraControl = Dev::GetOffsetNod(App, O_APP_CAMERA_CONTROL);
+    if (CameraControl is null) {
         return null;
     }
 
-    if (Dev::GetOffsetUint64(gameCamCtrl, ActiveCamControlOffset) & 0xF != 0) {
+    auto ActiveCamera = Dev::GetOffsetNod(CameraControl, O_CAMERA_CONTROL_ACTIVE);
+    if (ActiveCamera is null) {
         return null;
     }
 
-    return cast<CGameControlCameraFree@>(Dev::GetOffsetNod(gameCamCtrl, ActiveCamControlOffset));
+    return cast<CGameControlCameraFree>(ActiveCamera);
 }
